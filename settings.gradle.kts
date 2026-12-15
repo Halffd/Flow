@@ -29,3 +29,6 @@ dependencyResolutionManagement {
 rootProject.name = "Flow"
 include(":app")
 include(":benchmark")
+// Vendored WhisperSubs client: a second, independently installable app module
+// (com.halffd.whispersubs) that ships the local whisper.cpp transcription stack.
+include(":whispersubs")

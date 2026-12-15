@@ -1,0 +1,25 @@
+*.iml
+.gradle/
+/local.properties
+.idea/
+.DS_Store
+build/
+/captures
+.externalNativeBuild/
+.cxx/
+
+# whisper.cpp is vendored in-tree (no submodule). Only CMakeLists.txt, cmake/,
+# ggml/, src/ and include/ are needed to build the whisper_jni target; the
+# excluded trees are guarded OFF upstream of whisper.cpp's own
+# WHISPER_BUILD_EXAMPLES / WHISPER_BUILD_TESTS / WHISPER_BUILD_SERVER options.
+src/main/cpp/whisper.cpp/examples/
+src/main/cpp/whisper.cpp/samples/
+src/main/cpp/whisper.cpp/tests/
+src/main/cpp/whisper.cpp/bindings/
+src/main/cpp/whisper.cpp/scripts/
+src/main/cpp/whisper.cpp/grammars/
+src/main/cpp/whisper.cpp/spm-headers/
+src/main/cpp/whisper.cpp/Sources/
+
+.kotlin/
+local.properties
