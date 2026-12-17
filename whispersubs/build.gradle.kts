@@ -21,9 +21,10 @@ plugins {
 android {
     namespace = "com.halffd.whispersubs.local"
     compileSdk {
-        // Mirrors Flow's own app module: the shared androidx versions all
-        // declare AAR metadata requiring >= 37.
-        version = release(37) { minorApiLevel = 2 }
+        // Must not exceed the consumer's: Flow's app module compiles against
+        // release(37){minorApiLevel = 1}, and AAR metadata rejects a library
+        // asking for more. Keep this equal to the app module's expression.
+        version = release(37) { minorApiLevel = 1 }
     }
 
     defaultConfig {
