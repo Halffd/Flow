@@ -6,6 +6,7 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.filled.AudioFile
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Cast
+import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.PhotoCamera
@@ -42,7 +43,7 @@ private const val VIDEO_ROWS = 1
 private const val PLAYBACK_ROWS = 3
 private const val AUDIO_ROWS = 1
 /** Subtitles, subtitle style, and — when the whisper module is present — Transcribe. */
-private const val CAPTION_ROWS = 3
+private const val CAPTION_ROWS = 4
 private const val OVERLAY_ROWS = 3
 private const val EFFECT_ROWS = 4
 private const val DISPLAY_ROWS = 2
@@ -58,6 +59,7 @@ internal fun PlayerSettingsMainPage(
     whisperAvailable: Boolean = false,
     whisperGeneratesSubtitle: Boolean = false,
     onNavigateToTranscribe: () -> Unit = {},
+    onNavigateToServerTranscriptions: () -> Unit = {},
     onCastClick: () -> Unit,
     onPipClick: () -> Unit,
     onSleepTimerClick: () -> Unit,
@@ -209,6 +211,13 @@ internal fun PlayerSettingsMainPage(
                     },
                 shape = flowRowGroupShape(2, CAPTION_ROWS),
                 onClick = onNavigateToTranscribe,
+            )
+            FlowNavRow(
+                leadingIcon = Icons.Filled.Cloud,
+                title = stringResource(R.string.whisper_server_browse_action),
+                supportingText = stringResource(R.string.whisper_server_browse_hint),
+                shape = flowRowGroupShape(3, CAPTION_ROWS),
+                onClick = onNavigateToServerTranscriptions,
             )
         }
     }

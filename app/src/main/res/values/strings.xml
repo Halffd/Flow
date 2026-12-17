@@ -3187,6 +3187,17 @@
     <string name="whisper_transcribing">Transcribing… %1$d%%</string>
     <string name="whisper_downloading">Downloading model… %1$d%%</string>
     <string name="whisper_model_download_hint">Download to use (%1$d MB)</string>
+    <string name="whisper_server_transcribe_action">Transcribe on server</string>
+    <string name="whisper_server_transcribe_hint">Let a WhisperSubs server do the transcription</string>
+    <string name="whisper_server_browse_action">Server transcriptions</string>
+    <string name="whisper_server_browse_hint">Transcriptions saved in the server\'s folder</string>
+    <string name="whisper_server_transcriptions">Transcriptions on the server</string>
+    <string name="whisper_server_transcriptions_desc">Subtitles the WhisperSubs server has written. Picking one downloads it for this video.</string>
+    <string name="whisper_server_transcriptions_empty">The server has no transcriptions yet</string>
+    <string name="whisper_server_unreachable">Cannot reach the WhisperSubs server</string>
+    <string name="whisper_server_task_started">Transcription started on the server</string>
+    <string name="whisper_server_streaming">Streaming subtitles from the server</string>
+    <string name="whisper_server_downloaded">Subtitle downloaded</string>
     <string name="subtitle_add_file">Add subtitle file</string>
     <string name="subtitle_timing">Timing</string>
     <string name="subtitle_timing_in_sync">In sync with the video</string>

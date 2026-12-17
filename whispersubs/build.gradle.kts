@@ -65,11 +65,16 @@ kotlin {
 dependencies {
     implementation(libs.androidx.core.ktx)
 
-    // Model downloads over HTTP.
+    // Model downloads over HTTP, and the server client for the WhisperSubs API.
     implementation(libs.okhttp)
+    implementation(libs.ktor.client.okhttp)
+    implementation(libs.ktor.client.content.negotiation)
+    implementation(libs.ktor.serialization.kotlinx.json)
 
-    // The transcription core is a suspend + flow surface.
+    // The transcription core is a suspend + flow surface; the SSE reader is
+    // a flow collected by Flow's UI, and the server client is suspend.
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.serialization.json)
 
     testImplementation(libs.junit)
 }

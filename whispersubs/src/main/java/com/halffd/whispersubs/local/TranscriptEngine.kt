@@ -4,12 +4,18 @@ import android.content.Context
 import android.net.Uri
 import android.util.Log
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
+
+/** One progress sample from the decoder side of the relay. */
+private data class ProgressUpdate(val progress: Float, val segments: Int)
 
 /**
  * Progress of a running transcription, reported per audio block.
@@ -53,7 +59,7 @@ object TranscriptEngine {
     private const val FILE_BLOCK_MS = 30_000
 
     const val DEFAULT_MODEL_ID = "ggml-base.en"
-    private const val DEFAULT_LANGUAGE = "en"
+    const val DEFAULT_LANGUAGE = "en"
     private const val DEFAULT_THREADS = 4
 
     /**
@@ -86,6 +92,10 @@ object TranscriptEngine {
                 }
 
             val segments = ArrayList<TranscriptSegment>()
+            // The decode callback is a plain lambda, so per-block progress cannot be
+            // pushed directly into the caller's suspend onProgress. This channel is the
+            // bridge: the decoder offers without blocking, the drainer delivers.
+            val progressChannel = Channel<ProgressUpdate>(Channel.BUFFERED)
             // The decoder's chunk callback is a plain lambda, so it cannot call
             // ensureActive() itself. Instead the coroutine's cancellation is mirrored into
             // the decoder's own stop flag, which it checks between blocks.
@@ -96,6 +106,17 @@ object TranscriptEngine {
             var fedSamples = 0
 
             try {
+                // Relay the decoder's per-block progress into the caller's suspend
+                // callback. This runs inside withContext(Dispatchers.IO), so it is
+                // cancelled with the transcription.
+                val drainer = launch {
+                    progressChannel.consumeEach { update ->
+                        onProgress(
+                            TranscriptProgress(update.progress.coerceIn(0f, 1f), emptyList())
+                        )
+                    }
+                }
+
                 AudioDecoder.decode(
                     context = context,
                     uri = sourceUri,
@@ -112,9 +133,25 @@ object TranscriptEngine {
                             whisper.getSegment(segmentIdx)?.let { segments.add(it) }
                             segmentIdx++
                         }
+                        // onChunk is a plain lambda, so it cannot call the suspend
+                        // onProgress. trySend never blocks the decoder thread, and a
+                        // drainer below hands each update to the caller.
+                        if (totalSamples > 0) {
+                            progressChannel.trySend(
+                                ProgressUpdate(
+                                    progress = fedSamples.toFloat() / totalSamples,
+                                    segments = segments.size,
+                                )
+                            )
+                        }
                     },
                     cancelled = cancelled,
                 )
+                // The decode is over, so the relay has nothing left to deliver.
+                progressChannel.close()
+                // Deliver every queued update before the caller reads the
+                // final transcript, so progress never skips ahead.
+                drainer.join()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

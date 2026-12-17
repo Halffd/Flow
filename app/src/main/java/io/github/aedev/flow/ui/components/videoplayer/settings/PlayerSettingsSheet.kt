@@ -26,6 +26,7 @@ import io.github.aedev.flow.player.QualityOption
 import io.github.aedev.flow.player.TranscriptionJobState
 import io.github.aedev.flow.player.WhisperTranscriptionController
 import com.halffd.whispersubs.local.WhisperModel
+import com.halffd.whispersubs.server.LibraryEntry
 import io.github.aedev.flow.ui.components.equalizer.EqQuickPanel
 import io.github.aedev.flow.ui.components.layout.navigation.LocalMediaNavigator
 import io.github.aedev.flow.ui.components.shared.FlowBottomSheet
@@ -95,6 +96,8 @@ fun SettingsMenuDialog(
     onWhisperDownloadModel: (WhisperModel) -> Unit = {},
     onWhisperTranscribe: () -> Unit = {},
     onWhisperCancel: () -> Unit = {},
+    onWhisperServerTranscribe: () -> Unit = {},
+    onServerEntrySelected: (LibraryEntry) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val sheetState = rememberFlowBottomSheetState()
@@ -109,6 +112,7 @@ fun SettingsMenuDialog(
             PlayerSettingsPage.Subtitles -> stringResource(R.string.filter_subtitles)
             PlayerSettingsPage.SubtitleStyle -> stringResource(R.string.subtitle_style)
             PlayerSettingsPage.Transcribe -> stringResource(R.string.whisper_transcribe_action)
+            PlayerSettingsPage.ServerTranscriptions -> stringResource(R.string.whisper_server_transcriptions)
             PlayerSettingsPage.Equalizer -> stringResource(R.string.equalizer)
             PlayerSettingsPage.SphericalDragSpeed -> stringResource(R.string.player_settings_spherical_drag_speed)
         }
@@ -179,6 +183,9 @@ fun SettingsMenuDialog(
                         whisperAvailable = whisperController != null,
                         whisperGeneratesSubtitle = whisperGeneratedReady,
                         onNavigateToTranscribe = { currentPage = PlayerSettingsPage.Transcribe },
+                        onNavigateToServerTranscriptions = {
+                            currentPage = PlayerSettingsPage.ServerTranscriptions
+                        },
                         onCastClick = { leaveFor(onCastClick) },
                         onPipClick = { sheetState.dismiss(onPipClick) },
                         onSleepTimerClick = { leaveFor(onSleepTimerClick) },
@@ -288,6 +295,10 @@ fun SettingsMenuDialog(
                     }
                 }
 
+                PlayerSettingsPage.ServerTranscriptions -> {
+                    ServerTranscriptionsLoader(onEntrySelected = onServerEntrySelected)
+                }
+
                 PlayerSettingsPage.Subtitles -> {
                     PlayerSettingsSubtitlesPage(
                         availableSubtitles = playerState.availableSubtitles,
@@ -331,6 +342,7 @@ enum class PlayerSettingsPage {
     Subtitles,
     SubtitleStyle,
     Transcribe,
+    ServerTranscriptions,
     Equalizer,
     SphericalDragSpeed,
 }
