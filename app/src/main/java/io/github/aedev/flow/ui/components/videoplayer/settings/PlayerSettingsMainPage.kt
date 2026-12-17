@@ -41,7 +41,8 @@ import io.github.aedev.flow.utils.formatDurationMillis
 private const val VIDEO_ROWS = 1
 private const val PLAYBACK_ROWS = 3
 private const val AUDIO_ROWS = 1
-private const val CAPTION_ROWS = 2
+/** Subtitles, subtitle style, and — when the whisper module is present — Transcribe. */
+private const val CAPTION_ROWS = 3
 private const val OVERLAY_ROWS = 3
 private const val EFFECT_ROWS = 4
 private const val DISPLAY_ROWS = 2
@@ -54,6 +55,9 @@ internal fun PlayerSettingsMainPage(
     ambientModeEnabled: Boolean,
     onNavigateToPage: (PlayerSettingsPage) -> Unit,
     onShowSubtitleStyle: () -> Unit,
+    whisperAvailable: Boolean = false,
+    whisperGeneratesSubtitle: Boolean = false,
+    onNavigateToTranscribe: () -> Unit = {},
     onCastClick: () -> Unit,
     onPipClick: () -> Unit,
     onSleepTimerClick: () -> Unit,
@@ -193,6 +197,20 @@ internal fun PlayerSettingsMainPage(
             shape = flowRowGroupShape(1, CAPTION_ROWS),
             onClick = onShowSubtitleStyle,
         )
+        if (whisperAvailable) {
+            FlowNavRow(
+                leadingIcon = Icons.Rounded.GraphicEq,
+                title = stringResource(R.string.whisper_transcribe_action),
+                supportingText =
+                    if (whisperGeneratesSubtitle) {
+                        stringResource(R.string.whisper_generated_ready)
+                    } else {
+                        stringResource(R.string.whisper_transcribe_hint)
+                    },
+                shape = flowRowGroupShape(2, CAPTION_ROWS),
+                onClick = onNavigateToTranscribe,
+            )
+        }
     }
 
     FlowSectionHeader(stringResource(R.string.player_settings_overlay_controls))

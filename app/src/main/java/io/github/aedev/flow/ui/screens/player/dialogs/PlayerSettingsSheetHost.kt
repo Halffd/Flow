@@ -13,6 +13,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
@@ -23,6 +27,9 @@ import io.github.aedev.flow.data.local.PlayerPreferences
 import io.github.aedev.flow.player.EnhancedPlayerManager
 import io.github.aedev.flow.player.GlobalPlayerState
 import io.github.aedev.flow.player.PictureInPictureHelper
+import io.github.aedev.flow.player.TranscriptionJobState
+import io.github.aedev.flow.player.WhisperTranscriptionController
+import io.github.aedev.flow.player.WhisperTranscriptionSource
 import io.github.aedev.flow.player.dlna.DlnaCastManager
 import io.github.aedev.flow.player.state.EnhancedPlayerState
 import io.github.aedev.flow.ui.components.videoplayer.settings.SettingsMenuDialog
@@ -37,7 +44,9 @@ import io.github.aedev.flow.ui.screens.player.state.VideoPlayerUiState
 import io.github.aedev.flow.ui.screens.player.state.canStreamLocalCopyOnline
 import io.github.aedev.flow.utils.NetworkState
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import com.halffd.whispersubs.local.TranscriptEngine
 
 /**
  * The single wiring of the player settings sheet. Both the bottom-sheet slot over the portrait
@@ -84,6 +93,47 @@ internal fun PlayerSettingsSheetHost(
                 }
             }
         }
+
+    // --- On-device transcription -------------------------------------------
+    val whisperController = remember { WhisperTranscriptionController() }
+    val whisperSource = remember { WhisperTranscriptionSource() }
+    var whisperModel by rememberSaveable { mutableStateOf(TranscriptEngine.DEFAULT_MODEL_ID) }
+    var whisperState by remember { mutableStateOf<TranscriptionJobState?>(null) }
+    var whisperJob by remember { mutableStateOf<Job?>(null) }
+    // Recomputed each recomposition: a download finishes mid-sheet, and eight existence
+    // checks on a DirQuery are cheaper than a state that can go stale.
+    val whisperDownloadedIds = whisperController.downloadedModels(context).map { it.id }.toSet()
+
+    /**
+     * Runs the playing video's audio through whisper and puts the resulting SRT on
+     * the video, so it appears in the subtitle list above.
+     */
+    fun startWhisperTranscription(modelId: String) {
+        val audioUrl = playerManager.currentAudioStreamOrNull()?.url
+        if (audioUrl.isNullOrBlank()) {
+            Toast.makeText(context, R.string.whisper_no_audio, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val videoId = playerState.currentVideoId ?: return
+        whisperJob?.cancel()
+        whisperJob =
+            scope.launch {
+                whisperController
+                    .transcribe(
+                        context = context,
+                        videoId = videoId,
+                        audioUrl = audioUrl,
+                        modelId = modelId,
+                    ).collect { state ->
+                        whisperState = state
+                        if (state is TranscriptionJobState.Completed) {
+                            whisperSource.captionFor(videoId, context)?.let { caption ->
+                                playerManager.addCaptionAlternative(caption)
+                            }
+                        }
+                    }
+            }
+    }
 
     SettingsMenuDialog(
         playerState = playerState,
@@ -140,6 +190,25 @@ internal fun PlayerSettingsSheetHost(
         onSkipSilenceToggle = { viewModel.toggleSkipSilence(it) },
         onVolumeNormalizationToggle = { viewModel.toggleVolumeNormalization(it) },
         onStableVolumeToggle = { scope.launch { playerPreferences.setVideoStableVolume(it) } },
+        whisperController = whisperController,
+        whisperDownloadedModelIds = whisperDownloadedIds,
+        whisperActiveModelId = whisperModel,
+        whisperGeneratedReady = whisperSource.hasGeneratedTrack(playerState.currentVideoId, context),
+        whisperState = whisperState,
+        onWhisperModelSelected = { model -> whisperModel = model.id },
+        onWhisperDownloadModel = { model ->
+            if (model.id in whisperDownloadedIds) {
+                whisperModel = model.id
+            } else {
+                whisperJob?.cancel()
+                whisperJob =
+                    scope.launch {
+                        whisperController.downloadModel(context, model.id).collect { whisperState = it }
+                    }
+            }
+        },
+        onWhisperTranscribe = { startWhisperTranscription(whisperModel) },
+        onWhisperCancel = { whisperJob?.cancel() },
         subtitleStyle = screenState.subtitleStyle,
         onSubtitleStyleChange = { style ->
             screenState.subtitleStyle = style

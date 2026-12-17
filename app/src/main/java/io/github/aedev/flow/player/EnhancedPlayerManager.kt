@@ -206,6 +206,12 @@ class EnhancedPlayerManager private constructor() {
                 applySubtitleTrackSelection()
             }
         }
+
+    /**
+     * The audio stream now playing, for a caller that needs its URL — on-device
+     * transcription fetches the audio from it.
+     */
+    fun currentAudioStreamOrNull(): AudioStream? = currentAudioStream
     private var innerTubeVideoFormats: List<PlayerResponse.StreamingData.Format> = emptyList()
     private var innerTubeAudioFormats: List<PlayerResponse.StreamingData.Format> = emptyList()
 
@@ -279,6 +285,10 @@ class EnhancedPlayerManager private constructor() {
     @Volatile
     var localCopySource: LocalCopySource? = null
     var localCaptionSource: LocalCaptionSource? = null
+
+    /** Set by the DI graph; null until then, when no whisper subtitles are offered. */
+    @Volatile
+    var whisperTranscriptionSource: WhisperTranscriptionSource? = null
 
     /** Set by the DI graph; null until then, when autoplay hides nothing as before. */
     @Volatile
@@ -1312,6 +1322,32 @@ class EnhancedPlayerManager private constructor() {
         )
     }
 
+    /**
+     * Adds a caption track to what is playing without a reload.
+     *
+     * [addLocalCaption] re-prepares the player, which only works for a stream that is
+     * already a local file. A whisper SRT is written *after* a stream started, so for an
+     * online video the track must go into the list and be selected in place; the player
+     * picks up a Cues change on its own.
+     *
+     * @return true when the track was added and selected.
+     */
+    fun addCaptionAlternative(caption: ResolvedCaption): Boolean {
+        val videoId = currentVideoId ?: return false
+        if (caption.url.isBlank()) return false
+        // One SRT is one track: drop a previous whisper SRT for this video before adding.
+        val kept =
+            subtitleTracks.captions.filterNot { it.label == WhisperTranscriptionSource.GENERATED_LABEL }
+        subtitleTracks.load(
+            videoId,
+            StreamProcessor.processCaptions(kept + caption),
+            acceptsEmbedded = subtitleTracks.isEmbeddingAccepted,
+        )
+        subtitleTracks.select(caption.url)
+        publishSubtitles()
+        return true
+    }
+
     // ===== Stream Management =====
 
     suspend fun setStreams(
@@ -1436,7 +1472,14 @@ class EnhancedPlayerManager private constructor() {
         val playableAudioStreams = StableVolumeVariants.streams(audioStreams, itAudioFormats, stableVolume)
         availableAudioStreams = StreamProcessor.processAudioStreams(playableAudioStreams)
         castAudioStreams = playableAudioStreams
-        subtitleTracks.load(videoId, StreamProcessor.processCaptions(subtitles), acceptsEmbedded = localFilePath != null)
+        // A whisper-generated SRT for this video joins the list Flow resolved, so it is
+        // offered by the existing subtitle picker next to the YouTube tracks.
+        val withGenerated =
+            appContext?.let { context ->
+                val generated = whisperTranscriptionSource?.captionFor(videoId, context)
+                if (generated == null) subtitles else subtitles + generated
+            } ?: subtitles
+        subtitleTracks.load(videoId, StreamProcessor.processCaptions(withGenerated), acceptsEmbedded = localFilePath != null)
         if (audioStream == null && availableAudioStreams.isEmpty()) {
             Log.w(TAG, "setStreams: no separate audio stream for $videoId; attempting video-only/muxed playback")
         }

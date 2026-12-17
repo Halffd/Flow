@@ -3180,6 +3180,13 @@
     <string name="subtitle_track_number">Track %1$d</string>
     <string name="subtitle_origin_file">Subtitle file</string>
     <string name="subtitle_origin_embedded">In the video file</string>
+    <string name="whisper_no_audio">Nothing is playing to transcribe</string>
+    <string name="whisper_transcribe_action">Transcribe</string>
+    <string name="whisper_transcribe_hint">Generate subtitles on this device with Whisper</string>
+    <string name="whisper_generated_ready">Generated subtitles ready</string>
+    <string name="whisper_transcribing">Transcribing… %1$d%%</string>
+    <string name="whisper_downloading">Downloading model… %1$d%%</string>
+    <string name="whisper_model_download_hint">Download to use (%1$d MB)</string>
     <string name="subtitle_add_file">Add subtitle file</string>
     <string name="subtitle_timing">Timing</string>
     <string name="subtitle_timing_in_sync">In sync with the video</string>

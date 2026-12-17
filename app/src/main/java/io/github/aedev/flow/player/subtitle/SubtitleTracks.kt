@@ -59,6 +59,10 @@ internal class SubtitleTracks {
         return SubtitleChoice.automatic(options, policy, recommended)
     }
 
+    /** Whether the playing media's own text tracks are folded into the list. */
+    val isEmbeddingAccepted: Boolean
+        get() = acceptsEmbedded
+
     /** @param acceptsEmbedded true for a file on the device, whose own text tracks join the list. */
     fun load(
         videoId: String?,

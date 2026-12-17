@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -22,6 +23,9 @@ import io.github.aedev.flow.R
 import io.github.aedev.flow.data.local.DEFAULT_SPHERICAL_DRAG_SPEED
 import io.github.aedev.flow.player.EnhancedPlayerState
 import io.github.aedev.flow.player.QualityOption
+import io.github.aedev.flow.player.TranscriptionJobState
+import io.github.aedev.flow.player.WhisperTranscriptionController
+import com.halffd.whispersubs.local.WhisperModel
 import io.github.aedev.flow.ui.components.equalizer.EqQuickPanel
 import io.github.aedev.flow.ui.components.layout.navigation.LocalMediaNavigator
 import io.github.aedev.flow.ui.components.shared.FlowBottomSheet
@@ -82,6 +86,15 @@ fun SettingsMenuDialog(
     highFrameRateHidden: Boolean = false,
     onStreamOnline: (() -> Unit)? = null,
     onSheetProgressChange: (Float) -> Unit = {},
+    whisperController: WhisperTranscriptionController? = null,
+    whisperGeneratedReady: Boolean = false,
+    whisperDownloadedModelIds: Set<String> = emptySet(),
+    whisperActiveModelId: String? = null,
+    whisperState: TranscriptionJobState? = null,
+    onWhisperModelSelected: (WhisperModel) -> Unit = {},
+    onWhisperDownloadModel: (WhisperModel) -> Unit = {},
+    onWhisperTranscribe: () -> Unit = {},
+    onWhisperCancel: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val sheetState = rememberFlowBottomSheetState()
@@ -95,6 +108,7 @@ fun SettingsMenuDialog(
             PlayerSettingsPage.Audio -> stringResource(R.string.audio_track)
             PlayerSettingsPage.Subtitles -> stringResource(R.string.filter_subtitles)
             PlayerSettingsPage.SubtitleStyle -> stringResource(R.string.subtitle_style)
+            PlayerSettingsPage.Transcribe -> stringResource(R.string.whisper_transcribe_action)
             PlayerSettingsPage.Equalizer -> stringResource(R.string.equalizer)
             PlayerSettingsPage.SphericalDragSpeed -> stringResource(R.string.player_settings_spherical_drag_speed)
         }
@@ -162,6 +176,9 @@ fun SettingsMenuDialog(
                             subtitleStyleReturnPage = PlayerSettingsPage.Main
                             currentPage = PlayerSettingsPage.SubtitleStyle
                         },
+                        whisperAvailable = whisperController != null,
+                        whisperGeneratesSubtitle = whisperGeneratedReady,
+                        onNavigateToTranscribe = { currentPage = PlayerSettingsPage.Transcribe },
                         onCastClick = { leaveFor(onCastClick) },
                         onPipClick = { sheetState.dismiss(onPipClick) },
                         onSleepTimerClick = { leaveFor(onSleepTimerClick) },
@@ -249,6 +266,28 @@ fun SettingsMenuDialog(
                     )
                 }
 
+                PlayerSettingsPage.Transcribe -> {
+                    val controller = whisperController
+                    if (controller == null) {
+                        Text(
+                            text = stringResource(R.string.whisper_transcribe_hint),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        PlayerSettingsTranscribePage(
+                            models = controller.models(),
+                            downloadedModelIds = whisperDownloadedModelIds,
+                            activeModelId = whisperActiveModelId,
+                            state = whisperState,
+                            onModelSelected = onWhisperModelSelected,
+                            onDownloadModel = onWhisperDownloadModel,
+                            onTranscribe = onWhisperTranscribe,
+                            onCancel = onWhisperCancel,
+                        )
+                    }
+                }
+
                 PlayerSettingsPage.Subtitles -> {
                     PlayerSettingsSubtitlesPage(
                         availableSubtitles = playerState.availableSubtitles,
@@ -291,6 +330,7 @@ enum class PlayerSettingsPage {
     Audio,
     Subtitles,
     SubtitleStyle,
+    Transcribe,
     Equalizer,
     SphericalDragSpeed,
 }

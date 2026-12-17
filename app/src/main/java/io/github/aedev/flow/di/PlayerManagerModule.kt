@@ -20,6 +20,7 @@ import io.github.aedev.flow.player.PlaybackResumePolicy
 import io.github.aedev.flow.player.ResumePositionSource
 import io.github.aedev.flow.player.WatchedSuggestions
 import io.github.aedev.flow.player.WatchedSuggestionsSource
+import io.github.aedev.flow.player.WhisperTranscriptionSource
 import io.github.aedev.flow.player.shorts.ShortsPlayerPool
 import io.github.aedev.flow.utils.PerformanceDispatcher
 import kotlinx.coroutines.CoroutineDispatcher
@@ -49,6 +50,7 @@ object PlayerManagerModule {
         offlineSubtitleStore: Lazy<OfflineSubtitleStore>,
         watchedSuggestions: Lazy<WatchedSuggestions>,
         viewHistory: Lazy<ViewHistory>,
+        whisperTranscriptionSource: Lazy<WhisperTranscriptionSource>,
     ): EnhancedPlayerManager =
         EnhancedPlayerManager.getInstance().also {
             it.localCopySource =
@@ -62,6 +64,7 @@ object PlayerManagerModule {
                         if (LocalMediaIds.isLocal(videoId)) subtitles.beside(path) else offlineSubtitleStore.get().load(videoId)
                     LocalCaptions(own + subtitles.picked(videoId), subtitles.offsetMs(videoId))
                 }
+            it.whisperTranscriptionSource = whisperTranscriptionSource.get()
             it.feedExclusionsSource = FeedExclusionsSource { neuroEngine.get().feedExclusions() }
             it.watchedSuggestionsSource = WatchedSuggestionsSource { videos -> watchedSuggestions.get().watchedAmong(videos) }
             it.resumePositionSource =

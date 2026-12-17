@@ -318,6 +318,9 @@ composeCompiler {
 }
 
 dependencies {
+    // --- On-device whisper transcription (JNI + Kotlin core, no app shell) ---
+    implementation(project(":whispersubs"))
+
     // --- Core Android ---
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
